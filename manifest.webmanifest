@@ -1,6 +1,6 @@
 {
-  "name": "ca-prov-tax",
-  "short_name": "ca-prov-tax",
+  "name": "Canada Paycheck & CPP/EI Max",
+  "short_name": "CA Paycheck",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="ca-prov-tax — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Calculate 2026 Canadian federal and provincial take-home pay and pinpoint the exact month CPP, CPP2, and EI deductions max out.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ca-prov-tax">
-  <meta property="og:description" content="ca-prov-tax — a simple offline counter for phones, tablets and desktops.">
-  <title>ca-prov-tax</title>
+  <meta property="og:title" content="Canada Paycheck &amp; CPP/EI Max">
+  <meta property="og:description" content="Calculate 2026 Canadian federal and provincial take-home pay and pinpoint the exact month CPP, CPP2, and EI deductions max out.">
+  <title>Canada Paycheck &amp; CPP/EI Max</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./tax-engine.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,24 +26,149 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">ca-prov-tax</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <strong data-text="appHeader">Canada Paycheck</strong>
+        <small id="version" dir="ltr"><span id="releaseBadge"></span> <span class="author-credit">by TaiOne</span></small>
+      </div>
+      <span class="region-pill" data-text="regionTag">Canada · 2026 CRA &amp; Provincial</span>
+      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorMessage">Something went wrong while calculating.</span>
+      <button id="errorRecover" type="button">Reset &amp; reload</button>
+    </div>
+
+    <section class="card inputs-card" aria-label="Pay inputs">
+      <div class="field salary-field">
+        <label for="salary" data-text="salaryLabel">Annual gross salary (CAD)</label>
+        <div class="money-wrap" dir="ltr">
+          <span class="currency-prefix" aria-hidden="true">$</span>
+          <input id="salary" type="number" inputmode="decimal" min="0" max="5000000" step="1000" value="130000">
+        </div>
+        <div class="preset-row" id="salaryPresets" role="group" aria-label="Salary presets">
+          <button type="button" class="chip" data-salary="65000">$65k</button>
+          <button type="button" class="chip" data-salary="95000">$95k</button>
+          <button type="button" class="chip" data-salary="130000">$130k</button>
+          <button type="button" class="chip" data-salary="180000">$180k</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <label for="province" data-text="provinceLabel">Province / Territory</label>
+          <select id="province"></select>
+        </div>
+        <div class="field">
+          <label for="frequency" data-text="frequencyLabel">Pay frequency</label>
+          <select id="frequency">
+            <option value="26" data-text="freq26">Bi-weekly (26)</option>
+            <option value="24" data-text="freq24">Semi-monthly (24)</option>
+            <option value="12" data-text="freq12">Monthly (12)</option>
+            <option value="52" data-text="freq52">Weekly (52)</option>
+          </select>
+        </div>
+      </div>
+
+      <details id="advancedBox" class="advanced-box">
+        <summary data-text="advancedSummary">Optional: RRSP &amp; start month</summary>
+        <div class="two-col advanced-grid">
+          <div class="field">
+            <label for="rrspPct" data-text="rrspLabel">Pre-tax RRSP / pension (%)</label>
+            <input id="rrspPct" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="0">
+          </div>
+          <div class="field">
+            <label for="startMonth" data-text="startMonthLabel">Start month at this job</label>
+            <select id="startMonth"></select>
+          </div>
+        </div>
+      </details>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-grid">
+        <div class="hero-metric">
+          <span class="metric-label" data-text="netInitialLabel">Initial net paycheque</span>
+          <output id="netInitial" class="hero-number" dir="ltr">$0.00</output>
+          <span class="metric-sub" id="netInitialSub" dir="ltr"></span>
+        </div>
+        <div class="hero-metric hero-post" id="postMaxBlock">
+          <span class="metric-label" data-text="netPostMaxLabel">Post-max net paycheque</span>
+          <output id="netPostMax" class="hero-number accent-num" dir="ltr">$0.00</output>
+          <span class="boost-badge" id="maxBoostBadge" dir="ltr"></span>
+        </div>
+      </div>
+      <p id="steadyNote" class="steady-note" data-text="steadyAllYear" hidden></p>
+
+      <div class="annual-strip">
+        <div>
+          <span class="strip-label" data-text="annualNetLabel">Annual net</span>
+          <strong id="annualNet" class="mono" dir="ltr">$0</strong>
+        </div>
+        <div>
+          <span class="strip-label" data-text="effectiveRateLabel">Total tax &amp; payroll</span>
+          <strong id="effectiveRate" class="mono" dir="ltr">0.0%</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="shareBtn" type="button" class="primary-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span data-text="shareBtn">Share / Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="ghost-btn" data-text="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <section class="card maxout-card">
+      <h2 class="section-title" data-text="maxoutHeading">2026 CPP / CPP2 &amp; EI max-out tracker</h2>
+      <div id="maxoutGrid" class="maxout-grid"></div>
+    </section>
+
+    <section class="card breakdown-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="breakdownHeading">Paycheque breakdown</h2>
+        <div class="seg-group" id="viewModeGroup" role="group" aria-label="Breakdown view">
+          <button type="button" class="seg-btn" data-view="initial" data-text="viewInitial">Initial pay</button>
+          <button type="button" class="seg-btn" data-view="afterEi" data-text="viewAfterEi">After EI max</button>
+          <button type="button" class="seg-btn" data-view="postMax" data-text="viewPostMax">Post-max pay</button>
+          <button type="button" class="seg-btn" data-view="annual" data-text="viewAnnual">Annual total</button>
+        </div>
+      </div>
+      <dl id="breakdownList" class="breakdown-list"></dl>
+    </section>
+
+    <section class="card timeline-card">
+      <h2 class="section-title" data-text="timelineHeading">2026 month-by-month net pay</h2>
+      <p class="section-hint" data-text="timelineHint">Watch your monthly take-home step up as EI, CPP, and CPP2 hit their annual limits.</p>
+      <div id="timelineList" class="timeline-list"></div>
+    </section>
+
+    <p class="disclaimer" data-text="disclaimer"></p>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-setting">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="dialog-share">
+      <button id="copyUrlBtn" type="button" class="secondary-btn" data-text="copyUrlBtn">Copy shareable link</button>
+    </div>
+
+    <h3 data-text="guideMethodologyTitle">How the 2026 calculation works</h3>
+    <p id="guideMethodologyText"></p>
+
+    <h3 data-text="guidePrivacyTitle">Privacy &amp; sharing</h3>
+    <p id="guidePrivacyText"></p>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -72,6 +198,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden data-text="undoBtn">Undo</button>
+  </div>
 </body>
 </html>

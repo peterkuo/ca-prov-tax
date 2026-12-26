@@ -1,32 +1,27 @@
-# ca-prov-tax
+# Canada Paycheck & CPP/EI Max (`ca-prov-tax`)
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+> **Beta · Region: Canada (`CA`)** — 2026 Federal, Provincial & Territorial Take-Home Pay and CPP/CPP2/EI Max-Out Month Calculator.
 
-## Page views
+Calculate Canadian federal and provincial/territorial net paycheques for 2026 and pinpoint the exact paycheque and month when **EI**, **CPP / QPP (Tier 1)**, **CPP2 / QPP2 (Tier 2)**, and **QPIP** (Quebec) hit their annual limits so your take-home pay increases.
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/ca-prov-tax/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+## Features (2026 Rates)
 
-## Updates and offline use
+- **All 13 Provinces & Territories**: Ontario (incl. 2026 surtax & Ontario Health Premium), British Columbia, Alberta, Quebec (incl. QPP, QPIP, reduced EI, 16.5% federal abatement, and worker deduction), Manitoba, Saskatchewan, New Brunswick, Nova Scotia, Prince Edward Island, Newfoundland & Labrador, Yukon, Northwest Territories, and Nunavut.
+- **2026 CRA & Revenu Québec Caps**:
+  - **EI**: 1.63% up to **$68,900** (max **$1,123.07**); Quebec 1.30% (max **$895.70**).
+  - **CPP Tier 1**: 5.95% on $3,500–**$74,600** (max **$4,230.45**); QPP 6.30% (max **$4,479.30**).
+  - **CPP2 / QPP2 Tier 2**: 4.00% on $74,600–**$85,000** (max **$416.00**).
+  - **QPIP (Quebec)**: 0.43% up to **$103,000** (max **$442.90**).
+- **12-Month Net Pay Timeline**: Visual month-by-month breakdown showing exact paycheque jumps when deductions max out.
+- **Bilingual (`en-CA` / `fr-CA`) & 100% Offline**: Zero uploads, zero runtime external dependencies, downloadable standalone `offline.html` (`Ctrl+S` / `⌘S`).
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+## Disclaimer
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+Estimates only — for local planning reference, not formal tax, payroll, or legal advice. Calculations use standard 2026 CRA T4127, Revenu Québec, and provincial/territorial statutory rates with the standard Basic Personal Amount.
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+## Development & Verification
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
-
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
-
-## Development
-
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
+Use Node.js 22.15+ or 24+ and Git. Run from the project root:
 
 ```sh
 node tools/prepare-preview.mjs
@@ -34,12 +29,6 @@ node --test tools/verify.mjs
 node tools/preview.mjs
 ```
 
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
+## Author & License
 
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
-
-## Author and license
-
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
-
-[MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)
+Written by **TaiOne**. Released under the [MIT License](LICENSE) · [Handoff](docs/HANDOFF.md).

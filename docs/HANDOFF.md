@@ -1,41 +1,45 @@
 # ca-prov-tax 接手紀錄
 
+> **狀態**：`v001 · Beta` 本機開發與驗收完成，**待 GH 發布員統一建倉發布**。
+
+## 發布與地區標記摘要（給 GH 發布員）
+
+- **待處理狀態**：**待 GH 發布員統一建倉發布**（本對話嚴守開發與 GH 發布分離原則，未執行 `gh repo create`、`git push`、Pages 啟用或 `publish-app.mjs --publish`）。
+- **地區分類**：**(A) 類硬法規／硬格式地區限定**
+- **公開清單屬性**：`data-region="CA"`（`Beta` 標籤）
+- **目標遠端**：`peterkuo/ca-prov-tax`（公開 Repo、`main` 分支根目錄發布 GitHub Pages，正式網址預期為 `https://peterkuo.github.io/ca-prov-tax/`）
+- **公開清單 18 語名稱**：已填齊於 `tools/directory-names.json`（均含 `(CA)` 地區標註，已通過 `validateDirectoryNames` 檢核）。
+
+## 目標與使用情境
+
+- 為加拿大受薪族與求職談薪情境計算 **2026 年聯邦＋13 省／領地稅後實領薪資**，並精確標出 **EI（$68,900）**、**CPP／QPP 第一層（$74,600）**、**CPP2／QPP2 第二層（$74,600–$85,000）** 與魁北克 **QPIP（$103,000）** 各自在第幾次發薪、哪一個月份封頂（Max Out），以及封頂後每次實領增加金額與 12 個月薪資階梯圖。
+- 介面語系（Beta 期）：依 `(A)` 類硬地區限定原則僅提供加拿大英文 `en`（en-CA）與加拿大法文 `fr`（fr-CA），並將 `#language` 收折於「？」頂端（R100）。
+
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- 查核日期：2026-12-26。已讀 `webApp/AGENTS.md`、`webapp-kit/AGENTS.md`、`START.md`、`languages.md`、`publishing.md`、`docs/TASTE.md`、`design.md`、`docs/EFFICIENCY.md`。
+- 不適用／暫緩項（Beta）：
+  - 完整 18 語系 UI 翻譯（依 `(A)` 類 Beta 規格暫緩，轉正移除 `Beta` 標記前一次補齊）。
+  - 5 角色黑盒假人驗貨（Persona QA）：待日後 Beta 轉正式版前執行。
+  - 實機 iOS/Android 安裝測試：待 GH 發布員上線 Pages 後進行實機驗收。
 
-## 預覽編號
+## 預覽編號與檔案分工
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- 現行版號：`version.js` 維持 `const RELEASE = 'v001';`，頁首與「？」顯示 `v001 · Beta` 與純文字 `by TaiOne`（R042）。
+- 檔案分工：
+  - `tax-engine.js`：2026 加拿大聯邦＋13 省／領地稅率、ON 附加稅＋Ontario Health Premium、QC 16.5% 聯邦減免＋QPP/QPIP/勞工扣除額、逐期薪資與封頂模擬引擎。
+  - `index.html` / `style.css` / `app.js` / `locales.js`：無印風格極簡工具介面、URL Hash 分享（R053/R102）、4 秒 Undo Toast（R098/R099）、安全 `localStorage` 讀寫與全域錯誤自救橫幅。
+  - `tools/icons.mjs`：專案專屬漸層階梯圖示（`180/192/512` PNG）。
+  - `offline.html`：由 `tools/offline.mjs` 產生，離線單檔完整可用。
 
-## 歷史版本
+## 測試結果與本機清單
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
-
-## 正式站瀏覽統計
-
-- 使用 taione 的 GoatCounter，限定正式站 /ca-prov-tax/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 ca-prov-tax 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 已執行：
+  - `node tools/prepare-preview.mjs`
+  - `node --test tools/verify.mjs`（含 2026 稅制與 CPP/CPP2/EI 封頂單元測試）
+  - `node ../webapp-kit/tools/stability-lint.mjs ca-prov-tax`
+  - `node ../webapp-kit/tools/stability-smoke.mjs ca-prov-tax`
+  - `node ../webapp-kit/tools/catalog.mjs --add ca-prov-tax`
+- 已知限制：
+  - 預設採用 2026 標準基本免稅額（BPA）與受薪族就業免稅額，未包含自訂 TD1 額外減免、工會費或雇主福利自付額；結果區與「？」均已標示免責聲明。
+  - 聯邦與省所得稅採用全年平均攤提至各活躍發薪期，讓 EI／CPP 封頂時的實領跳升清晰易懂，並與年終 T1 稅額一致。

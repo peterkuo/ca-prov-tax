@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const CanadaTax = createRequire(import.meta.url)('../tax-engine.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,19 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('CA bilingual languages (en/fr Beta), complete labels and primary language fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'fr']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) {
+      if (Array.isArray(messages.en[field])) assert.equal(t[field].length, messages.en[field].length, lang + ' ' + field);
+      else assert.ok(String(t[field] ?? '').trim(), lang + ' ' + field);
+    }
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['pl-PL', 'fr-CA']), 'en');
+  assert.equal(detectLanguage(['en-CA']), 'en');
+  assert.equal(detectLanguage([], 'fr-CA'), 'fr');
 });
 
 test('one portable file with same version and full license', () => {
@@ -82,9 +85,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -141,21 +142,20 @@ test('opening and worker replacement keep the installed release until a manual r
   assert.equal(installed,3);
 });
 
-test('only a click checks for updates and work in progress prevents a reload', async () => {
-  for (const busy of [false,true]) {
+test('only a click checks for updates and reloads only while Help dialog is open', async () => {
+  for (const open of [true, false]) {
     let checks = 0, reloads = 0;
     const hint = {dataset:{text:"browserUpdates"}};
-    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}},
-      trash:{disabled:!busy}, undo:{disabled:true}};
+    const elements = {update:{}, updateStatus:{dataset:{}}, language:{addEventListener(){}}};
     const document = {documentElement:{lang:'en'}, visibilityState:'visible',
-      getElementById:id => elements[id], querySelector:q => q==='[data-text="browserUpdates"]' ? hint : q==='dialog' ? {open:true} : null};
+      getElementById:id => elements[id], querySelector:q => q==='[data-text="browserUpdates"]' ? hint : q==='dialog' ? {open} : null};
     const active = {postMessage(message,[port]) {
       assert.equal(message,'check-and-update');
       checks++;
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009',
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -163,7 +163,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
     assert.equal(checks,0);
     await elements.update.onclick();
     assert.equal(checks,1);
-    assert.equal(reloads,busy ? 0 : 1);
+    assert.equal(reloads, open ? 1 : 0);
     assert.equal(elements.updateStatus.textContent,messages.en.updated);
   }
 });
@@ -175,13 +175,10 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.equal(Object.keys(names).length, 18);
+  validateDirectoryNames(names, 'ca-prov-tax');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -344,4 +341,60 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('2026 Canada tax engine: CPP/CPP2/EI caps, max-out month, and all 13 jurisdictions', () => {
+  // 1. $130k ON bi-weekly hits EI max in Jul (#14), CPP1 max in Jul (#15), CPP2 max in Aug (#17)
+  const on130 = CanadaTax.calculatePaycheckSchedule({ salary: 130000, province: 'ON', frequency: 26 });
+  assert.equal(on130.snapshots.annual.ei, 1123.07);
+  assert.equal(on130.snapshots.annual.cpp1, 4230.45);
+  assert.equal(on130.snapshots.annual.cpp2, 416.00);
+  assert.equal(on130.events.ei.activeSeq, 14);
+  assert.equal(on130.events.ei.month, 7);
+  assert.equal(on130.events.cpp1.activeSeq, 15);
+  assert.equal(on130.events.cpp1.month, 7);
+  assert.equal(on130.events.cpp2.activeSeq, 17);
+  assert.equal(on130.events.cpp2.month, 8);
+  assert.equal(on130.snapshots.hasPostMaxBoost, true);
+  assert.ok(on130.snapshots.postMax.net > on130.snapshots.initial.net);
+
+  // 2. Below-cap salary ($55k ON) has no early max-out
+  const on55 = CanadaTax.calculatePaycheckSchedule({ salary: 55000, province: 'ON', frequency: 26 });
+  assert.equal(on55.events.ei, null);
+  assert.equal(on55.events.cpp1, null);
+  assert.equal(on55.events.cpp2, null);
+  assert.equal(on55.snapshots.hasPostMaxBoost, false);
+  assert.ok(on55.snapshots.annual.net > 40000 && on55.snapshots.annual.net < 55000);
+
+  // 3. Mid-tier ($80k) triggers CPP2 without maxing it out
+  const on80 = CanadaTax.calculatePaycheckSchedule({ salary: 80000, province: 'ON', frequency: 26 });
+  assert.ok(on80.events.cpp1);
+  assert.ok(on80.events.cpp2Start);
+  assert.equal(on80.events.cpp2, null);
+  assert.ok(on80.snapshots.annual.cpp2 > 200 && on80.snapshots.annual.cpp2 < 416);
+
+  // 4. Quebec uses QPP, QPIP, lower EI, and 16.5% federal abatement
+  const qc130 = CanadaTax.calculatePaycheckSchedule({ salary: 130000, province: 'QC', frequency: 26 });
+  assert.equal(qc130.isQC, true);
+  assert.equal(qc130.snapshots.annual.cpp1, 4479.30);
+  assert.equal(qc130.snapshots.annual.cpp2, 416.00);
+  assert.equal(qc130.snapshots.annual.ei, 895.70);
+  assert.equal(qc130.snapshots.annual.qpip, 442.90);
+  assert.ok(qc130.snapshots.annual.fedTax < on130.snapshots.annual.fedTax);
+
+  // 5. All 13 provinces/territories calculate cleanly
+  for (const code of Object.keys(CanadaTax.PROVINCES_2026)) {
+    const res = CanadaTax.calculatePaycheckSchedule({ salary: 120000, province: code, frequency: 24 });
+    assert.ok(Number.isFinite(res.snapshots.annual.net) && res.snapshots.annual.net > 60000, code);
+  }
+
+  // 6. Mid-year start (July) & zero salary edge cases
+  const midYear = CanadaTax.calculatePaycheckSchedule({ salary: 130000, province: 'BC', frequency: 26, startMonth: 7 });
+  assert.ok(midYear.input.activePeriods < 26);
+  assert.equal(midYear.events.ei, null);
+  assert.equal(midYear.events.cpp1, null);
+
+  const zero = CanadaTax.calculatePaycheckSchedule({ salary: 0, province: 'AB', frequency: 12 });
+  assert.equal(zero.snapshots.annual.net, 0);
+  assert.equal(zero.snapshots.annual.effectiveRate, 0);
 });
