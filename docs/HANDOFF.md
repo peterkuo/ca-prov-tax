@@ -43,3 +43,11 @@
 - 已知限制：
   - 預設採用 2026 標準基本免稅額（BPA）與受薪族就業免稅額，未包含自訂 TD1 額外減免、工會費或雇主福利自付額；結果區與「？」均已標示免責聲明。
   - 聯邦與省所得稅採用全年平均攤提至各活躍發薪期，讓 EI／CPP 封頂時的實領跳升清晰易懂，並與年終 T1 稅額一致。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T11:38:54.482Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ca-prov-tax（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ca-prov-tax/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ca-prov-tax --sync --queue` 投遞至 `webApps` 待合批收錄。
