@@ -105,7 +105,8 @@ const messages = {
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
     "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    "monthsFull": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    "monthsFull": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    "shareApp": "Share this app"
   },
   "fr": {
     "name": "Français (Canada)",
@@ -211,7 +212,8 @@ const messages = {
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
     "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
     "months": ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."],
-    "monthsFull": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+    "monthsFull": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    "shareApp": "Partager cette app"
   }
 };
 
