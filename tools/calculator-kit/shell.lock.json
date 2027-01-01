@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "ca-prov-tax",
+  "defaultLang": "en",
+  "accent": "#345747",
+  "accentSoft": "#e6eee9",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "606f4d5ebce4288b29c2598de2387ffd75c574245b3698262026ee3b2a73cc65",
+    "site.js": "55ed557fd5c70eb0ee23e19acc78002772a0e6dc85a7f84965340b9e4265f19a",
+    "download.js": "c9d0e919c87fdaa75be05c57de851f5480ab9c1960a9e28ea0dc94dce0807031",
+    "style.css": "19893a48587264d09896f4e694831a1d4bad1d36a14a232c19fbfcc9dff6e678"
+  }
+}

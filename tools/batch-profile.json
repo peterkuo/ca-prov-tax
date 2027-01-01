@@ -1,0 +1,64 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "CA-TAXABLE-INCOME: Strict non-negative CAD money parser (0.00..5000000.00, 2dp cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "taxableIncomeField": {
+      "kind": "field",
+      "basis": "Annual taxable income in CAD (0.00..5000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "provinceField": {
+      "kind": "field",
+      "basis": "13 Canadian provinces & territories enum (ON/BC/AB/QC/MB/SK/NB/NS/PE/NL/YT/NT/NU)",
+      "regional": true
+    },
+    "payFrequencyField": {
+      "kind": "field",
+      "basis": "Pay frequency enum (26 / 24 / 12 / 52)",
+      "regional": true
+    },
+    "includePayrollCapsField": {
+      "kind": "field",
+      "basis": "Include 2026 CPP/EI payroll caps toggle enum (yes / no)",
+      "regional": true
+    },
+    "fedBpaZeroTaxCliff": {
+      "kind": "boundary",
+      "basis": "2026 CRA Federal BPA C$16,452.00: <= C$16,452.00 owes C$0.00 federal tax; C$16,452.10 owes C$0.01 (10 cents * 14% = 1.4 -> 1 cent)",
+      "regional": true
+    },
+    "fedBpaTaperStartCliff": {
+      "kind": "boundary",
+      "basis": "2026 CRA Federal BPA taper starts above C$181,440.00 (C$16,452 down to C$14,829 at C$258,482)",
+      "regional": true
+    },
+    "cpp2CapCliff": {
+      "kind": "boundary",
+      "basis": "2026 CRA CPP2/QPP2 YAMPE ceiling C$85,000.00 (max C$416.00)",
+      "regional": true
+    }
+  }
+}

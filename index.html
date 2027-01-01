@@ -1,23 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="CA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Calculate 2026 Canadian federal and provincial take-home pay and pinpoint the exact month CPP, CPP2, and EI deductions max out.">
+  <meta name="theme-color" content="#345747">
+  <meta name="description" content="Calculate 2026 Canada federal &amp; provincial/territorial personal income tax (14.0% lowest federal rate, C$16,452–C$14,829 BPA, all 13 jurisdictions, Ontario Surtax &amp; OHP, Quebec 16.5% abatement) plus 2026 CPP/QPP, CPP2, EI &amp; QPIP caps — 100% offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Canada Paycheck &amp; CPP/EI Max">
-  <meta property="og:description" content="Calculate 2026 Canadian federal and provincial take-home pay and pinpoint the exact month CPP, CPP2, and EI deductions max out.">
-  <title>Canada Paycheck &amp; CPP/EI Max</title>
+  <meta property="og:title" content="Canada 2026 Federal &amp; Provincial Tax · CPP/EI Max">
+  <meta property="og:description" content="Offline 2026 CRA calculator for federal (14% lowest bracket, C$16,452 BPA) &amp; all 13 provincial/territorial income taxes, plus 2026 CPP/QPP, CPP2, EI &amp; QPIP annual caps.">
+  <title>Canada 2026 Federal &amp; Provincial Tax · CPP/EI Max</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
-  <script defer src="./tax-engine.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,184 +29,204 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Skip to calculator</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
-        <strong data-text="appHeader">Canada Paycheck</strong>
-        <small id="version" dir="ltr"><span id="releaseBadge"></span> <span class="author-credit">by TaiOne</span></small>
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M7 16v-4M12 16V9M17 16V6" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Canada Federal &amp; Provincial Tax</strong>
+        </div>
+        <span class="sub" data-text="appSub">2026 CRA · 14.0% Lowest Federal Rate · C$16,452 BPA · 13 Provinces · CPP/EI Caps</span>
       </div>
-      <span class="region-pill" data-text="regionTag">Canada · 2026 CRA &amp; Provincial</span>
-      <button id="help" type="button" aria-label="Help &amp; Settings" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Language</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="en" selected>EN</option>
+          <option value="fr">FR</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="ca-prov-tax-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">About</button>
+      </div>
     </header>
 
-    <div id="errorBanner" class="error-banner" role="alert" hidden>
-      <span id="errorMessage">Something went wrong while calculating.</span>
-      <button id="errorRecover" type="button">Reset &amp; reload</button>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">CRA 2026: Federal 14.0% / 20.5% / 26.0% / 29.0% / 33.0% · BPA C$16,452–C$14,829 · CPP C$4,230.45 · CPP2 C$416 · EI C$1,123.07</span>
     </div>
 
-    <section class="card inputs-card" aria-label="Pay inputs">
-      <div class="field salary-field">
-        <label for="salary" data-text="salaryLabel">Annual gross salary (CAD)</label>
-        <div class="money-wrap" dir="ltr">
-          <span class="currency-prefix" aria-hidden="true">$</span>
-          <input id="salary" type="number" inputmode="decimal" min="0" max="5000000" step="1000" value="130000">
-        </div>
-        <div class="preset-row" id="salaryPresets" role="group" aria-label="Salary presets">
-          <button type="button" class="chip" data-salary="65000">$65k</button>
-          <button type="button" class="chip" data-salary="95000">$95k</button>
-          <button type="button" class="chip" data-salary="130000">$130k</button>
-          <button type="button" class="chip" data-salary="180000">$180k</button>
-        </div>
-      </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-      <div class="two-col">
-        <div class="field">
-          <label for="province" data-text="provinceLabel">Province / Territory</label>
-          <select id="province"></select>
-        </div>
-        <div class="field">
-          <label for="frequency" data-text="frequencyLabel">Pay frequency</label>
-          <select id="frequency">
-            <option value="26" data-text="freq26">Bi-weekly (26)</option>
-            <option value="24" data-text="freq24">Semi-monthly (24)</option>
-            <option value="12" data-text="freq12">Monthly (12)</option>
-            <option value="52" data-text="freq52">Weekly (52)</option>
-          </select>
-        </div>
-      </div>
+    <section class="mobile-summary-strip" aria-label="2026 Canada Tax Summary">
+      <div class="ms-item"><span data-text="msFedTax">Net Federal Tax</span><strong id="msFedTaxVal">C$14,392.73</strong></div>
+      <div class="ms-item"><span data-text="msTotalTax">Total Income Tax</span><strong id="msTotalTaxVal">C$21,520.57</strong></div>
+      <div class="ms-item"><span data-text="msNetAnnual">Net Annual</span><strong id="msNetAnnualVal">C$72,709.91</strong></div>
+    </section>
 
-      <details id="advancedBox" class="advanced-box">
-        <summary data-text="advancedSummary">Optional: RRSP &amp; start month</summary>
-        <div class="two-col advanced-grid">
-          <div class="field">
-            <label for="rrspPct" data-text="rrspLabel">Pre-tax RRSP / pension (%)</label>
-            <input id="rrspPct" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="0">
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">2026 Taxable Income &amp; Province</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Reset</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="on100k" data-text="presetOn">ON $100k</button>
+          <button type="button" class="chip" data-preset="bc120k" data-text="presetBc">BC $120k</button>
+          <button type="button" class="chip" data-preset="qc95k" data-text="presetQc">QC $95k</button>
+          <button type="button" class="chip" data-preset="ab260k" data-text="presetAb">AB $260k</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="taxableIncomeCad" data-text="lblTaxableIncome">Annual Taxable Income (C$)</label>
+            <input id="taxableIncomeCad" name="taxableIncomeCad" type="text" inputmode="decimal" autocomplete="off" value="100000.00">
+            <small class="hint" data-text="hintTaxableIncome">Annual taxable income in ungrouped CAD (0–5,000,000). Used directly for 2026 federal &amp; provincial brackets.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="province" data-text="lblProvince">Province / Territory (2026)</label>
+            <select id="province" name="province">
+              <option value="ON" data-text="provON" selected>Ontario (ON)</option>
+              <option value="BC" data-text="provBC">British Columbia (BC)</option>
+              <option value="AB" data-text="provAB">Alberta (AB)</option>
+              <option value="QC" data-text="provQC">Quebec (QC)</option>
+              <option value="MB" data-text="provMB">Manitoba (MB)</option>
+              <option value="SK" data-text="provSK">Saskatchewan (SK)</option>
+              <option value="NB" data-text="provNB">New Brunswick (NB)</option>
+              <option value="NS" data-text="provNS">Nova Scotia (NS)</option>
+              <option value="PE" data-text="provPE">Prince Edward Island (PE)</option>
+              <option value="NL" data-text="provNL">Newfoundland &amp; Labrador (NL)</option>
+              <option value="YT" data-text="provYT">Yukon (YT)</option>
+              <option value="NT" data-text="provNT">Northwest Territories (NT)</option>
+              <option value="NU" data-text="provNU">Nunavut (NU)</option>
+            </select>
+            <small class="hint" data-text="hintProvince">Includes Ontario Surtax &amp; OHP, Quebec 16.5% federal abatement, and MB/YT BPA phase-outs.</small>
           </div>
           <div class="field">
-            <label for="startMonth" data-text="startMonthLabel">Start month at this job</label>
-            <select id="startMonth"></select>
+            <label for="payFrequency" data-text="lblPayFrequency">Pay Frequency</label>
+            <select id="payFrequency" name="payFrequency">
+              <option value="26" data-text="freq26" selected>Bi-weekly (26 / yr)</option>
+              <option value="24" data-text="freq24">Semi-monthly (24 / yr)</option>
+              <option value="12" data-text="freq12">Monthly (12 / yr)</option>
+              <option value="52" data-text="freq52">Weekly (52 / yr)</option>
+            </select>
+            <small class="hint" data-text="hintPayFrequency">Divides annual net income into per-paycheque take-home pay.</small>
+          </div>
+          <div class="field">
+            <label for="includePayrollCaps" data-text="lblIncludePayroll">Include 2026 CPP/EI Caps</label>
+            <select id="includePayrollCaps" name="includePayrollCaps">
+              <option value="yes" data-text="payrollYes" selected>Yes — CPP/QPP, CPP2, EI &amp; QPIP</option>
+              <option value="no" data-text="payrollNo">No — Income Tax Only</option>
+            </select>
+            <small class="hint" data-text="hintIncludePayroll">Income tax always uses exact taxable income; payroll caps affect net take-home only.</small>
           </div>
         </div>
-      </details>
-    </section>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-grid">
-        <div class="hero-metric">
-          <span class="metric-label" data-text="netInitialLabel">Initial net paycheque</span>
-          <output id="netInitial" class="hero-number" dir="ltr">$0.00</output>
-          <span class="metric-sub" id="netInitialSub" dir="ltr"></span>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Save in this browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Clear saved data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confirm clear?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Cancel</button>
+          </div>
         </div>
-        <div class="hero-metric hero-post" id="postMaxBlock">
-          <span class="metric-label" data-text="netPostMaxLabel">Post-max net paycheque</span>
-          <output id="netPostMax" class="hero-number accent-num" dir="ltr">$0.00</output>
-          <span class="boost-badge" id="maxBoostBadge" dir="ltr"></span>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">2026 Federal, Provincial Tax &amp; Take-Home</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copy</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Share</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
+          </div>
         </div>
-      </div>
-      <p id="steadyNote" class="steady-note" data-text="steadyAllYear" hidden></p>
 
-      <div class="annual-strip">
-        <div>
-          <span class="strip-label" data-text="annualNetLabel">Annual net</span>
-          <strong id="annualNet" class="mono" dir="ltr">$0</strong>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiFedTax">2026 Net Federal Tax</span>
+            <strong id="kpiFedTaxVal" class="kpi-value">C$14,392.73</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiProvTax">Provincial / Territorial Tax</span>
+            <strong id="kpiProvTaxVal" class="kpi-value">C$7,127.84</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiTotalTax">Total Income Tax</span>
+            <strong id="kpiTotalTaxVal" class="kpi-value">C$21,520.57</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNetPerPay">Est. Net Per Paycheque</span>
+            <strong id="kpiNetPerPayVal" class="kpi-value">C$2,796.54</strong>
+          </div>
         </div>
-        <div>
-          <span class="strip-label" data-text="effectiveRateLabel">Total tax &amp; payroll</span>
-          <strong id="effectiveRate" class="mono" dir="ltr">0.0%</strong>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Itemized 2026 CRA &amp; Provincial Breakdown</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowGrossFed">Gross Federal Tax (2026 14%–33% Brackets)</dt><dd id="rowGrossFedVal">—</dd></div>
+            <div><dt data-text="rowFedBpa">2026 Federal BPA &amp; 14% Credit</dt><dd id="rowFedBpaVal">—</dd></div>
+            <div><dt data-text="rowNetFed">Net Federal Tax (Before QC Abatement)</dt><dd id="rowNetFedVal">—</dd></div>
+            <div><dt data-text="rowQcAbatement">Quebec 16.5% Federal Abatement</dt><dd id="rowQcAbatementVal">—</dd></div>
+            <div><dt data-text="rowFedPayable">Federal Tax Payable</dt><dd id="rowFedPayableVal">—</dd></div>
+            <div><dt data-text="rowProvBasic">Provincial Basic Tax (After Provincial BPA)</dt><dd id="rowProvBasicVal">—</dd></div>
+            <div><dt data-text="rowOnExtras">Ontario Surtax &amp; Health Premium (OHP)</dt><dd id="rowOnExtrasVal">—</dd></div>
+            <div><dt data-text="rowProvPayable">Total Provincial / Territorial Tax</dt><dd id="rowProvPayableVal">—</dd></div>
+            <div><dt data-text="rowPayroll">2026 Payroll Caps (CPP/QPP + CPP2 + EI + QPIP)</dt><dd id="rowPayrollVal">—</dd></div>
+            <div><dt data-text="rowNetAnnual">Estimated Annual Net Take-Home</dt><dd id="rowNetAnnualVal">—</dd></div>
+            <div><dt data-text="rowEffRates">Effective Tax Rate / Total Deduction Rate</dt><dd id="rowEffRatesVal">—</dd></div>
+          </dl>
         </div>
-      </div>
 
-      <div class="action-row">
-        <button id="shareBtn" type="button" class="primary-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-          <span data-text="shareBtn">Share / Copy summary</span>
-        </button>
-        <button id="resetBtn" type="button" class="ghost-btn" data-text="resetBtn">Reset</button>
-      </div>
-    </section>
-
-    <section class="card maxout-card">
-      <h2 class="section-title" data-text="maxoutHeading">2026 CPP / CPP2 &amp; EI max-out tracker</h2>
-      <div id="maxoutGrid" class="maxout-grid"></div>
-    </section>
-
-    <section class="card breakdown-card">
-      <div class="section-head">
-        <h2 class="section-title" data-text="breakdownHeading">Paycheque breakdown</h2>
-        <div class="seg-group" id="viewModeGroup" role="group" aria-label="Breakdown view">
-          <button type="button" class="seg-btn" data-view="initial" data-text="viewInitial">Initial pay</button>
-          <button type="button" class="seg-btn" data-view="afterEi" data-text="viewAfterEi">After EI max</button>
-          <button type="button" class="seg-btn" data-view="postMax" data-text="viewPostMax">Post-max pay</button>
-          <button type="button" class="seg-btn" data-view="annual" data-text="viewAnnual">Annual total</button>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Clipboard blocked — select and copy the text below:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Close</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
-      </div>
-      <dl id="breakdownList" class="breakdown-list"></dl>
-    </section>
+      </section>
+    </div>
 
-    <section class="card timeline-card">
-      <h2 class="section-title" data-text="timelineHeading">2026 month-by-month net pay</h2>
-      <p class="section-hint" data-text="timelineHint">Watch your monthly take-home step up as EI, CPP, and CPP2 hit their annual limits.</p>
-      <div id="timelineList" class="timeline-list"></div>
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Legal Basis (2026 CRA) &amp; Scope Limits</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/canadian-income-tax-rates-individuals-current-previous-years.html" target="_blank" rel="noopener noreferrer">Canada Revenue Agency (CRA) — 2026 Federal &amp; Provincial Income Tax Rates (14.0% Lowest Federal Rate)</a></li>
+        <li><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html" target="_blank" rel="noopener noreferrer">Canada Revenue Agency (CRA) — 2026 Indexation Adjustment &amp; Basic Personal Amount (C$16,452–C$14,829)</a></li>
+      </ul>
     </section>
-
-    <p class="disclaimer" data-text="disclaimer"></p>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog" class="dialog-head">
-      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <div class="dialog-setting">
-      <label for="language" data-text="language">Language</label>
-      <select id="language" aria-label="Language"></select>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">About</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Close</button>
     </div>
-
-    <div class="dialog-share">
-      <button id="copyUrlBtn" type="button" class="secondary-btn" data-text="copyUrlBtn">Copy shareable link</button>
-    </div>
-
-    <h3 data-text="guideMethodologyTitle">How the 2026 calculation works</h3>
-    <p id="guideMethodologyText"></p>
-
-    <h3 data-text="guidePrivacyTitle">Privacy &amp; sharing</h3>
-    <p id="guidePrivacyText"></p>
-
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>ca-prov-tax-2026</code> · <span id="activeVersion">v004</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="ca-prov-tax.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatic online updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Check for updates</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-    <footer>
-      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ca-prov-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="toastUndo" type="button" hidden data-text="undoBtn">Undo</button>
-  </div>
 </body>
 </html>

@@ -1,0 +1,28 @@
+{
+  "presets": {
+    "on100k": {
+      "taxableIncomeCad": "100000.00",
+      "province": "ON",
+      "payFrequency": "26",
+      "includePayrollCaps": "yes"
+    },
+    "bc120k": {
+      "taxableIncomeCad": "120000.00",
+      "province": "BC",
+      "payFrequency": "26",
+      "includePayrollCaps": "yes"
+    },
+    "qc95k": {
+      "taxableIncomeCad": "95000.00",
+      "province": "QC",
+      "payFrequency": "26",
+      "includePayrollCaps": "yes"
+    },
+    "ab260k": {
+      "taxableIncomeCad": "260000.00",
+      "province": "AB",
+      "payFrequency": "12",
+      "includePayrollCaps": "yes"
+    }
+  }
+}

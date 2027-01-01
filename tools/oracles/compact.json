@@ -1,0 +1,136 @@
+{
+  "appId": "ca-prov-tax",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "taxableIncomeCad": "100000.00",
+    "province": "ON",
+    "payFrequency": "26",
+    "includePayrollCaps": "yes"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "100,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "500000000",
+      "extra": [
+        ["0", 0],
+        ["16452.00", 1645200],
+        ["58523.00", 5852300],
+        ["100000.00", 10000000],
+        ["-1.00", null],
+        ["100000.123", null]
+      ],
+      "basis": "CA-TAXABLE-INCOME: Strict non-negative CAD money parser (0.00..5000000.00, 2dp cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "taxableIncomeField": {
+        "field": "taxableIncomeCad",
+        "outputId": "netFedTaxCad",
+        "evaluationDate": "2026-06-01",
+        "valid": ["100000.00", 1439273],
+        "cases": [["", null], ["-1.00", null], ["5000000.01", null], ["100,000.00", null], ["100000.123", null]],
+        "basis": "Annual taxable income in CAD (0.00..5000000.00, ungrouped, <=2dp)"
+      },
+      "provinceField": {
+        "field": "province",
+        "outputId": "qcFedAbatementCad",
+        "evaluationDate": "2026-06-01",
+        "valid": ["QC", 237480],
+        "cases": [["", null], ["US", null], ["on", null]],
+        "basis": "13 Canadian provinces & territories enum (ON/BC/AB/QC/MB/SK/NB/NS/PE/NL/YT/NT/NU)"
+      },
+      "payFrequencyField": {
+        "field": "payFrequency",
+        "outputId": "netPerPayCad",
+        "evaluationDate": "2026-06-01",
+        "valid": ["12", 605916],
+        "cases": [["", null], ["10", null], ["365", null]],
+        "basis": "Pay frequency enum (26 / 24 / 12 / 52)"
+      },
+      "includePayrollCapsField": {
+        "field": "includePayrollCaps",
+        "outputId": "totalPayrollCad",
+        "evaluationDate": "2026-06-01",
+        "valid": ["no", 0],
+        "cases": [["", null], ["true", null], ["1", null]],
+        "basis": "Include 2026 CPP/EI payroll caps toggle enum (yes / no)"
+      }
+    },
+    "boundaries": {
+      "fedBpaZeroTaxCliff": {
+        "field": "taxableIncomeCad",
+        "outputId": "netFedTaxCad",
+        "evaluationDate": "2026-06-01",
+        "before": ["16451.99", 0],
+        "at": ["16452.00", 0],
+        "after": ["16452.10", 1],
+        "basis": "2026 CRA Federal BPA C$16,452.00: <= C$16,452.00 owes C$0.00 federal tax; C$16,452.10 owes C$0.01 (10 cents * 14% = 1.4 -> 1 cent)"
+      },
+      "fedBpaTaperStartCliff": {
+        "field": "taxableIncomeCad",
+        "outputId": "fedBpaTapered",
+        "evaluationDate": "2026-06-01",
+        "before": ["181439.99", false],
+        "at": ["181440.00", false],
+        "after": ["181440.50", true],
+        "basis": "2026 CRA Federal BPA taper starts above C$181,440.00 (C$16,452 down to C$14,829 at C$258,482)"
+      },
+      "cpp2CapCliff": {
+        "field": "taxableIncomeCad",
+        "outputId": "hitCpp2Cap",
+        "evaluationDate": "2026-06-01",
+        "before": ["84999.99", false],
+        "at": ["85000.00", true],
+        "after": ["85000.01", true],
+        "basis": "2026 CRA CPP2/QPP2 YAMPE ceiling C$85,000.00 (max C$416.00)"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "LAW-SPEC Case 1: Taxable C$16,452 exact 2026 Federal BPA -> Net Federal Tax C$0.00", {"taxableIncomeCad": "16452.00", "includePayrollCaps": "no"}, {"grossFedTaxCad": 230328, "fedBpaCad": 1645200, "fedBpaCreditCad": 230328, "netFedTaxCad": 0, "provTaxPayableCad": 17489, "totalPayrollCad": 0}, "16,452*14%=2,303.28 minus 2,303.28 BPA credit = C$0.00 net federal tax"],
+    ["O02", "LAW-SPEC Case 2: Taxable C$50,000 -> (50,000 - 16,452) * 14% = C$4,696.72", {"taxableIncomeCad": "50000.00"}, {"grossFedTaxCad": 700000, "fedBpaCad": 1645200, "netFedTaxCad": 469672, "provBasicTaxCad": 186906, "onHealthPremiumCad": 60000, "provTaxPayableCad": 246906}, "50,000*14%=7,000.00 - 2,303.28 = 4,696.72; ON basic 1,869.06 + OHP 600 = 2,469.06"],
+    ["O03", "LAW-SPEC Case 3: Taxable C$58,523 exact 1st federal bracket -> C$5,889.94", {"taxableIncomeCad": "58523.00"}, {"grossFedTaxCad": 819322, "fedBpaCad": 1645200, "netFedTaxCad": 588994}, "58,523*14%=8,193.22 - 2,303.28 = 5,889.94"],
+    ["O04", "LAW-SPEC Case 4 & Default ON C$100,000 -> Net Fed C$14,392.73, ON Prov C$7,127.84, Payroll C$5,769.52", {}, {"grossFedTaxCad": 1669601, "fedBpaCad": 1645200, "netFedTaxCad": 1439273, "fedTaxPayableCad": 1439273, "provBasicTaxCad": 628453, "onSurtaxCad": 9331, "onHealthPremiumCad": 75000, "provTaxPayableCad": 712784, "totalIncomeTaxCad": 2152057, "cpp1Cad": 423045, "cpp2Cad": 41600, "eiCad": 112307, "qpipCad": 0, "totalPayrollCad": 576952, "netAnnualIncomeCad": 7270991, "netPerPayCad": 279654, "hitEiCap": true, "hitCpp1Cap": true, "hitCpp2Cap": true}, "Fed 8,193.22+8,502.79-2,303.28=14,392.73; ON 6,284.53+93.31+750=7,127.84; Payroll 4,230.45+416+1,123.07=5,769.52"],
+    ["O05", "LAW-SPEC Case 5: Taxable C$0.00 -> all taxes and payroll C$0.00", {"taxableIncomeCad": "0.00"}, {"grossFedTaxCad": 0, "netFedTaxCad": 0, "provTaxPayableCad": 0, "totalIncomeTaxCad": 0, "totalPayrollCad": 0, "netAnnualIncomeCad": 0, "effectiveTaxRateBps": 0}, "Zero income produces zero tax, zero payroll, zero effective rate"],
+    ["O06", "Federal 2nd bracket exact boundary C$117,045.00 -> Net Fed C$17,886.95", {"taxableIncomeCad": "117045.00"}, {"grossFedTaxCad": 2019023, "netFedTaxCad": 1788695, "fedBpaTapered": false}, "8,193.22 + 58,522*20.5%(11,997.01) - 2,303.28 = 17,886.95"],
+    ["O07", "Federal 3rd bracket exact boundary & BPA taper start C$181,440.00 -> Net Fed C$34,629.65", {"taxableIncomeCad": "181440.00"}, {"grossFedTaxCad": 3693293, "fedBpaCad": 1645200, "fedBpaTapered": false, "netFedTaxCad": 3462965}, "20,190.23 + 64,395*26%(16,742.70) - 2,303.28 = 34,629.65; BPA still full 16,452"],
+    ["O08", "Federal BPA taper exact midpoint C$219,961.00 -> BPA C$15,640.50, Net Fed C$45,914.35", {"taxableIncomeCad": "219961.00"}, {"grossFedTaxCad": 4810402, "fedBpaCad": 1564050, "fedBpaCreditCad": 218967, "fedBpaTapered": true, "netFedTaxCad": 4591435}, "Midpoint of 181,440..258,482 -> BPA 16,452 - 811.50 = 15,640.50; credit 2,189.67"],
+    ["O09", "Federal 4th bracket boundary & min BPA C$258,482.00 -> BPA C$14,829.00, Net Fed C$57,199.05", {"taxableIncomeCad": "258482.00"}, {"grossFedTaxCad": 5927511, "fedBpaCad": 1482900, "fedBpaCreditCad": 207606, "fedBpaTapered": true, "netFedTaxCad": 5719905}, "36,932.93 + 77,042*29%(22,342.18) - 2,076.06 = 57,199.05"],
+    ["O10", "Top 33% federal bracket C$300,000.00 -> Net Fed C$70,899.99", {"taxableIncomeCad": "300000.00"}, {"grossFedTaxCad": 7297605, "fedBpaCad": 1482900, "fedBpaTapered": true, "netFedTaxCad": 7089999}, "59,275.11 + 41,518*33%(13,700.94) - 2,076.06 = 70,899.99"],
+    ["O11", "Federal BPA taper cliff +C$0.50 above C$181,440 -> BPA C$16,451.99", {"taxableIncomeCad": "181440.50"}, {"fedBpaCad": 1645199, "fedBpaTapered": true}, "50 cents * 162,300 / 7,704,200 = 1.053 -> 1 cent BPA reduction"],
+    ["O12", "Quebec C$95,000 preset: 16.5% federal abatement, QPP 6.30%, QC EI 1.30%, QPIP 0.43%", {"taxableIncomeCad": "95000.00", "province": "QC"}, {"netFedTaxCad": 1336773, "qcFedAbatementCad": 220568, "fedTaxPayableCad": 1116205, "provTaxPayableCad": 1267947, "cpp1Cad": 447930, "cpp2Cad": 41600, "eiCad": 89570, "qpipCad": 40850, "totalPayrollCad": 619950}, "QC abatement 13,367.73*16.5%=2,205.68; QPP 4,479.30; QC EI 895.70; QPIP 95k*0.43%=408.50"],
+    ["O13", "Quebec C$103,000 exact QPIP MIE cap -> QPIP C$442.90", {"taxableIncomeCad": "103000.00", "province": "QC"}, {"qpipCad": 44290, "cpp1Cad": 447930, "cpp2Cad": 41600, "eiCad": 89570, "totalPayrollCad": 623390}, "103,000*0.43% = 442.90 exact QPIP cap"],
+    ["O14", "Quebec C$150,000 above QPIP MIE -> QPIP stays capped at C$442.90", {"taxableIncomeCad": "150000.00", "province": "QC"}, {"qpipCad": 44290, "totalPayrollCad": 623390}, "QPIP capped at 442.90 above 103,000"],
+    ["O15", "Ontario Health Premium (OHP) boundary C$20,000 -> OHP C$0.00", {"taxableIncomeCad": "20000.00", "province": "ON"}, {"onHealthPremiumCad": 0, "onSurtaxCad": 0}, "Taxable income <= C$20,000 pays C$0 OHP"],
+    ["O16", "Ontario Health Premium ramp C$22,500 -> OHP C$150.00", {"taxableIncomeCad": "22500.00", "province": "ON"}, {"onHealthPremiumCad": 15000}, "(22,500 - 20,000) * 6% = C$150.00 OHP"],
+    ["O17", "Ontario Health Premium ramp C$48,300 -> OHP C$525.00", {"taxableIncomeCad": "48300.00", "province": "ON"}, {"onHealthPremiumCad": 52500}, "450 + (48,300 - 48,000) * 25% = C$525.00 OHP"],
+    ["O18", "Ontario Health Premium max ceiling C$200,600 -> OHP C$900.00", {"taxableIncomeCad": "200600.00", "province": "ON"}, {"onHealthPremiumCad": 90000}, "OHP reaches maximum C$900.00 at C$200,600"],
+    ["O19", "Ontario Surtax both tiers active at C$150,000 -> Surtax C$2,712.35 + OHP C$750.00", {"taxableIncomeCad": "150000.00", "province": "ON"}, {"provBasicTaxCad": 1170805, "onSurtaxCad": 271235, "onHealthPremiumCad": 75000, "provTaxPayableCad": 1517040}, "ON basic 11,708.05; surtax 20%*(11,708.05-5,818)+36%*(11,708.05-7,446)=2,712.35"],
+    ["O20", "British Columbia C$120,000 preset -> BC Prov Tax C$8,059.80", {"taxableIncomeCad": "120000.00", "province": "BC"}, {"provBpaCad": 1321600, "provTaxPayableCad": 805980, "onSurtaxCad": 0, "onHealthPremiumCad": 0, "qcFedAbatementCad": 0}, "BC 4-tier progressive tax 8,799.90 - BPA credit 740.10 = 8,059.80"],
+    ["O21", "Alberta C$260,000 preset (monthly freq 12) -> AB Prov Tax C$25,950.06", {"taxableIncomeCad": "260000.00", "province": "AB", "payFrequency": "12"}, {"provBpaCad": 2276900, "provTaxPayableCad": 2595006, "fedBpaCad": 1482900}, "AB 5-tier progressive tax 27,771.58 - BPA credit 1,821.52 = 25,950.06"],
+    ["O22", "Manitoba C$300,000 -> 50% MB BPA phase-out (C$7,890.00)", {"taxableIncomeCad": "300000.00", "province": "MB"}, {"provBpaCad": 789000}, "MB BPA C$15,780 phases out linearly from C$200k to C$400k -> 50% at C$300k"],
+    ["O23", "Manitoba C$400,000 -> 100% MB BPA phase-out (C$0.00)", {"taxableIncomeCad": "400000.00", "province": "MB"}, {"provBpaCad": 0}, "MB BPA fully phased out at C$400,000"],
+    ["O24", "Yukon C$258,482 -> YT BPA mirrors Federal min C$14,829.00", {"taxableIncomeCad": "258482.00", "province": "YT"}, {"fedBpaCad": 1482900, "provBpaCad": 1482900}, "Yukon mirrors CRA federal BPA taper (C$16,452 down to C$14,829)"],
+    ["O25", "Saskatchewan C$80,000 -> SK Prov Tax C$6,769.35", {"taxableIncomeCad": "80000.00", "province": "SK"}, {"provBpaCad": 2038100, "provTaxPayableCad": 676935}, "SK 54,532*10.5% + 25,468*12.5% - 20,381*10.5% = 6,769.35"],
+    ["O26", "New Brunswick C$75,000 -> NB Prov Tax C$6,808.26", {"taxableIncomeCad": "75000.00", "province": "NB"}, {"provBpaCad": 1366400, "provTaxPayableCad": 680826}, "NB 52,333*9.4% + 22,667*14% - 13,664*9.4% = 6,808.26"],
+    ["O27", "Nova Scotia C$65,000 -> NS Prov Tax C$6,811.14", {"taxableIncomeCad": "65000.00", "province": "NS"}, {"provBpaCad": 1193200, "provTaxPayableCad": 681114}, "NS 3-tier tax 7,859.96 - BPA credit 1,048.82 = 6,811.14"],
+    ["O28", "Prince Edward Island C$60,000 -> PE Prov Tax C$5,310.06", {"taxableIncomeCad": "60000.00", "province": "PE"}, {"provBpaCad": 1500000, "provTaxPayableCad": 531006}, "PE 33,928*9.5% + 26,072*13.47% - 15,000*9.5% = 5,310.06"],
+    ["O29", "Newfoundland & Labrador C$85,000 -> NL Prov Tax C$8,594.50", {"taxableIncomeCad": "85000.00", "province": "NL"}, {"provBpaCad": 1309400, "provTaxPayableCad": 859450}, "NL 44,678*8.7% + 40,322*14.5% - 13,094*8.7% = 8,594.50"],
+    ["O30", "Northwest Territories C$90,000 -> NT Terr Tax C$5,235.24", {"taxableIncomeCad": "90000.00", "province": "NT"}, {"provBpaCad": 1819800, "provTaxPayableCad": 523524}, "NT 53,003*5.9% + 36,997*8.6% - 18,198*5.9% = 5,235.24"],
+    ["O31", "Nunavut C$90,000 -> NU Terr Tax C$3,839.61", {"taxableIncomeCad": "90000.00", "province": "NU"}, {"provBpaCad": 1965900, "provTaxPayableCad": 383961}, "NU 55,801*4.0% + 34,199*7.0% - 19,659*4.0% = 3,839.61"],
+    ["O32", "CPP YBE C$3,500 cliff -> CPP1 C$0.00, EI C$57.05, Income Tax C$0.00", {"taxableIncomeCad": "3500.00", "province": "ON"}, {"netFedTaxCad": 0, "provTaxPayableCad": 0, "cpp1Cad": 0, "cpp2Cad": 0, "eiCad": 5705, "totalPayrollCad": 5705}, "Earnings at YBE C$3,500 owe C$0 CPP1; EI = 3,500*1.63% = C$57.05"],
+    ["O33", "Income tax only mode (includePayrollCaps=no) at ON C$100,000 -> Payroll C$0, Net C$78,479.43", {"includePayrollCaps": "no"}, {"netFedTaxCad": 1439273, "provTaxPayableCad": 712784, "totalIncomeTaxCad": 2152057, "totalPayrollCad": 0, "netAnnualIncomeCad": 7847943}, "Pure income tax mode leaves Net Annual = 100,000 - 21,520.57 = 78,479.43"],
+    ["O34", "Weekly pay frequency (52) at ON C$100,000 -> Net Per Pay C$1,398.27", {"payFrequency": "52"}, {"netAnnualIncomeCad": 7270991, "netPerPayCad": 139827}, "72,709.91 / 52 = 1,398.2675 -> HALF_UP C$1,398.27"]
+  ]
+}
